@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lottie Preview</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, #f0f4ff 0%, #faf5ff 100%);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      padding: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      padding: 32px;
+      width: 100%;
+      max-width: 720px;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      color: #1e293b;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 0.875rem;
+      color: #94a3b8;
+      margin-bottom: 20px;
+    }
+
+    .drop-zone {
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 48px 24px;
+      text-align: center;
+      color: #94a3b8;
+      font-size: 0.875rem;
+      transition: all 0.2s;
+      cursor: pointer;
+      margin-bottom: 16px;
+    }
+
+    .drop-zone.drag-over {
+      border-color: #6366f1;
+      background: #eef2ff;
+      color: #6366f1;
+    }
+
+    .drop-zone .icon {
+      font-size: 2.5rem;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .drop-zone p { margin-top: 6px; font-size: 0.75rem; color: #b0b8c8; }
+
+    .drop-zone input[type="file"] { display: none; }
+
+    .or-divider {
+      text-align: center;
+      color: #cbd5e1;
+      font-size: 0.75rem;
+      margin: 12px 0;
+      position: relative;
+    }
+
+    .or-divider::before, .or-divider::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 40%;
+      height: 1px;
+      background: #e2e8f0;
+    }
+
+    .or-divider::before { left: 0; }
+    .or-divider::after { right: 0; }
+
+    .url-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .url-row input {
+      flex: 1;
+      padding: 8px 14px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 0.813rem;
+      outline: none;
+      color: #334155;
+    }
+
+    .url-row input:focus { border-color: #6366f1; }
+
+    button {
+      padding: 8px 16px;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      background: #f8fafc;
+      color: #475569;
+      font-size: 0.813rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    button:hover { background: #e2e8f0; color: #1e293b; }
+
+    button.primary {
+      background: #6366f1;
+      color: #fff;
+      border-color: #6366f1;
+    }
+
+    button.primary:hover { background: #4f46e5; }
+
+    .error-bar {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #dc2626;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 0.813rem;
+      margin-bottom: 12px;
+    }
+
+    .error-bar.show { display: block; }
+
+    /* Player area */
+    .player-wrapper {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .player-wrapper.show { display: flex; }
+
+    .lottie-container {
+      width: 100%;
+      max-width: 480px;
+      aspect-ratio: 1;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: repeating-conic-gradient(#f1f5f9 0% 25%, #fff 0% 50%) 0 0 / 20px 20px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #lottie {
+      width: 100%;
+      height: 100%;
+    }
+
+    .bg-toggle {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      z-index: 2;
+      padding: 4px 10px;
+      font-size: 0.688rem;
+      border-radius: 6px;
+      opacity: 0.7;
+    }
+
+    .bg-toggle:hover { opacity: 1; }
+
+    /* Controls */
+    .controls {
+      width: 100%;
+      max-width: 480px;
+      margin-top: 16px;
+    }
+
+    .progress-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .progress-row input[type="range"] {
+      flex: 1;
+      accent-color: #6366f1;
+      height: 4px;
+    }
+
+    .frame-label {
+      font-size: 0.688rem;
+      color: #94a3b8;
+      min-width: 80px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .speed-row {
+      display: flex;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 10px;
+    }
+
+    .speed-row button {
+      padding: 3px 10px;
+      font-size: 0.688rem;
+      border-radius: 6px;
+    }
+
+    .speed-row button.active {
+      background: #6366f1;
+      color: #fff;
+      border-color: #6366f1;
+    }
+
+    .info {
+      margin-top: 16px;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .info span {
+      background: #f1f5f9;
+      padding: 3px 10px;
+      border-radius: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Lottie Preview</h1>
+    <p class="subtitle">Preview Lottie JSON animations instantly</p>
+
+    <div class="drop-zone" id="dropZone">
+      <span class="icon">&#9654;</span>
+      Drop .json Lottie file here or click to upload
+      <p>Supports Lottie JSON exported from After Effects / Bodymovin</p>
+      <input type="file" id="fileInput" accept=".json,application/json" />
+    </div>
+
+    <div class="or-divider">or paste URL</div>
+
+    <div class="url-row">
+      <input type="text" id="urlInput" placeholder="https://assets.lottiefiles.com/..." />
+      <button class="primary" onclick="loadFromURL()">Load</button>
+    </div>
+
+    <div class="error-bar" id="error"></div>
+
+    <div class="player-wrapper" id="playerWrapper">
+      <div class="lottie-container">
+        <button class="bg-toggle" onclick="toggleBg()">BG</button>
+        <div id="lottie"></div>
+      </div>
+
+      <div class="controls">
+        <div class="progress-row">
+          <input type="range" id="scrubber" min="0" max="100" value="0" step="0.1" />
+          <span class="frame-label" id="frameLabel">0 / 0</span>
+        </div>
+
+        <div class="btn-row">
+          <button onclick="goToStart()">&#9198;</button>
+          <button onclick="stepBack()">&#9664;&#9664;</button>
+          <button class="primary" id="playBtn" onclick="togglePlay()">&#9654; Play</button>
+          <button onclick="stepForward()">&#9654;&#9654;</button>
+          <button onclick="goToEnd()">&#9197;</button>
+          <button onclick="toggleLoop()" id="loopBtn">Loop: ON</button>
+          <button onclick="toggleDirection()" id="dirBtn">&#8594;</button>
+        </div>
+
+        <div class="speed-row">
+          <button onclick="setSpeed(0.25)">0.25x</button>
+          <button onclick="setSpeed(0.5)">0.5x</button>
+          <button class="active" onclick="setSpeed(1)">1x</button>
+          <button onclick="setSpeed(1.5)">1.5x</button>
+          <button onclick="setSpeed(2)">2x</button>
+          <button onclick="setSpeed(3)">3x</button>
+        </div>
+      </div>
+
+      <div class="info" id="info"></div>
+    </div>
+  </div>
+
+<script>
+  const dropZone = document.getElementById('dropZone');
+  const fileInput = document.getElementById('fileInput');
+  const errorEl = document.getElementById('error');
+  const playerWrapper = document.getElementById('playerWrapper');
+  const scrubber = document.getElementById('scrubber');
+  const frameLabel = document.getElementById('frameLabel');
+  const playBtn = document.getElementById('playBtn');
+  const loopBtn = document.getElementById('loopBtn');
+  const dirBtn = document.getElementById('dirBtn');
+  const infoEl = document.getElementById('info');
+  const lottieEl = document.getElementById('lottie');
+
+  let anim = null;
+  let isPlaying = true;
+  let looping = true;
+  let direction = 1;
+  let currentSpeed = 1;
+  let darkBg = false;
+
+  // Drag & drop
+  dropZone.addEventListener('click', () => fileInput.click());
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) loadFile(file);
+  });
+  fileInput.addEventListener('change', e => {
+    if (e.target.files[0]) loadFile(e.target.files[0]);
+  });
+
+  function loadFile(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = JSON.parse(e.target.result);
+        initPlayer(data);
+      } catch (err) {
+        showError('Invalid JSON: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function loadFromURL() {
+    const url = document.getElementById('urlInput').value.trim();
+    if (!url) return;
+    hideError();
+    fetch(url)
+      .then(r => {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(data => initPlayer(data))
+      .catch(err => showError('Failed to load: ' + err.message));
+  }
+
+  function showError(msg) {
+    errorEl.textContent = msg;
+    errorEl.classList.add('show');
+  }
+
+  function hideError() {
+    errorEl.classList.remove('show');
+  }
+
+  function initPlayer(data) {
+    hideError();
+
+    // Validate basic Lottie structure
+    if (!data.v && !data.layers) {
+      showError('This does not look like a valid Lottie JSON (missing "v" or "layers").');
+      return;
+    }
+
+    // Destroy previous
+    if (anim) {
+      anim.destroy();
+      anim = null;
+    }
+
+    anim = lottie.loadAnimation({
+      container: lottieEl,
+      renderer: 'svg',
+      loop: looping,
+      autoplay: true,
+      animationData: data,
+    });
+
+    isPlaying = true;
+    direction = 1;
+    currentSpeed = 1;
+    anim.setSpeed(1);
+    anim.setDirection(1);
+    updatePlayBtn();
+
+    const totalFrames = anim.totalFrames;
+    const fps = data.fr || 30;
+    const duration = (totalFrames / fps).toFixed(2);
+
+    scrubber.max = totalFrames;
+    scrubber.value = 0;
+
+    anim.addEventListener('enterFrame', () => {
+      const f = Math.round(anim.currentFrame);
+      scrubber.value = f;
+      frameLabel.textContent = `${f} / ${Math.round(totalFrames)}`;
+    });
+
+    // Info
+    const w = data.w || '?';
+    const h = data.h || '?';
+    infoEl.innerHTML = `
+      <span>Version: ${data.v || '?'}</span>
+      <span>Size: ${w} x ${h}</span>
+      <span>Frames: ${Math.round(totalFrames)}</span>
+      <span>FPS: ${fps}</span>
+      <span>Duration: ${duration}s</span>
+      <span>Layers: ${(data.layers || []).length}</span>
+    `;
+
+    playerWrapper.classList.add('show');
+  }
+
+  // Scrubber
+  scrubber.addEventListener('input', () => {
+    if (!anim) return;
+    anim.goToAndStop(Number(scrubber.value), true);
+    isPlaying = false;
+    updatePlayBtn();
+  });
+
+  function togglePlay() {
+    if (!anim) return;
+    if (isPlaying) {
+      anim.pause();
+    } else {
+      anim.play();
+    }
+    isPlaying = !isPlaying;
+    updatePlayBtn();
+  }
+
+  function updatePlayBtn() {
+    playBtn.innerHTML = isPlaying ? '&#9646;&#9646; Pause' : '&#9654; Play';
+  }
+
+  function goToStart() {
+    if (!anim) return;
+    anim.goToAndStop(0, true);
+    scrubber.value = 0;
+    isPlaying = false;
+    updatePlayBtn();
+  }
+
+  function goToEnd() {
+    if (!anim) return;
+    anim.goToAndStop(anim.totalFrames - 1, true);
+    scrubber.value = anim.totalFrames - 1;
+    isPlaying = false;
+    updatePlayBtn();
+  }
+
+  function stepBack() {
+    if (!anim) return;
+    const f = Math.max(0, Math.round(anim.currentFrame) - 1);
+    anim.goToAndStop(f, true);
+    scrubber.value = f;
+    isPlaying = false;
+    updatePlayBtn();
+  }
+
+  function stepForward() {
+    if (!anim) return;
+    const f = Math.min(anim.totalFrames - 1, Math.round(anim.currentFrame) + 1);
+    anim.goToAndStop(f, true);
+    scrubber.value = f;
+    isPlaying = false;
+    updatePlayBtn();
+  }
+
+  function toggleLoop() {
+    looping = !looping;
+    loopBtn.textContent = 'Loop: ' + (looping ? 'ON' : 'OFF');
+    if (anim) anim.loop = looping;
+  }
+
+  function toggleDirection() {
+    direction = direction === 1 ? -1 : 1;
+    dirBtn.innerHTML = direction === 1 ? '&#8594;' : '&#8592;';
+    if (anim) anim.setDirection(direction);
+  }
+
+  function setSpeed(s) {
+    currentSpeed = s;
+    if (anim) anim.setSpeed(s);
+    document.querySelectorAll('.speed-row button').forEach(btn => {
+      btn.classList.toggle('active', btn.textContent === s + 'x');
+    });
+  }
+
+  function toggleBg() {
+    darkBg = !darkBg;
+    lottieEl.parentElement.style.background = darkBg
+      ? '#1e293b'
+      : 'repeating-conic-gradient(#f1f5f9 0% 25%, #fff 0% 50%) 0 0 / 20px 20px';
+  }
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    if (e.code === 'ArrowLeft') { e.preventDefault(); stepBack(); }
+    if (e.code === 'ArrowRight') { e.preventDefault(); stepForward(); }
+    if (e.code === 'Home') { e.preventDefault(); goToStart(); }
+    if (e.code === 'End') { e.preventDefault(); goToEnd(); }
+  });
+</script>
+</body>
+</html>
